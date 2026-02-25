@@ -1,0 +1,51 @@
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // Endpoint that proxies to Mailchimp (no CORS, API key stays server-side).
+  const SUBSCRIBE_ENDPOINT = "https://steady-creponne-4b97ce.netlify.app/.netlify/functions/mailchimp-subscribe";
+
+  const formWrapper = document.querySelector("#email-form")?.closest(".w-form");
+  const form = document.querySelector("#email-form");
+
+  if (!formWrapper || !form) return;
+
+  const successMessage = formWrapper.querySelector(".w-form-done");
+  if (!successMessage) return;
+
+  const observer = new MutationObserver(async function () {
+    if (successMessage.style.display === "block") {
+
+      observer.disconnect(); // prevent multiple triggers
+
+      const emailInput = form.querySelector('input[type="email"]');
+      if (!emailInput) return;
+
+      const email = emailInput.value.trim();
+      if (!email) return;
+
+      try {
+        const response = await fetch(SUBSCRIBE_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          console.error("Mailchimp Error:", data.error || data);
+          return;
+        }
+
+        console.log("Mailchimp Success:", data);
+      } catch (error) {
+        console.error("Mailchimp Error:", error);
+      }
+    }
+  });
+
+  observer.observe(successMessage, {
+    attributes: true,
+    attributeFilter: ["style"]
+  });
+});
+</script>
